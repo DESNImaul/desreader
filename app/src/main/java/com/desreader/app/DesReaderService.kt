@@ -20,9 +20,10 @@ class DesReaderService : AccessibilityService(), TextToSpeech.OnInitListener {
 
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
-            val idResult = tts?.setLanguage(Locale("id", "ID"))
-            if (idResult == TextToSpeech.LANG_MISSING_DATA || idResult == TextToSpeech.LANG_NOT_SUPPORTED) {
-                tts?.language = Locale.getDefault()
+            val defaultLocale = Locale.getDefault()
+            val langResult = tts?.setLanguage(defaultLocale)
+            if (langResult == TextToSpeech.LANG_MISSING_DATA || langResult == TextToSpeech.LANG_NOT_SUPPORTED) {
+                tts?.setLanguage(Locale.US)
             }
             isTtsReady = true
             speak("DesReader aktif", force = true)
@@ -56,7 +57,7 @@ class DesReaderService : AccessibilityService(), TextToSpeech.OnInitListener {
         } ?: return null
 
         val role = when {
-            node.isCheckable -> if (node.isChecked) "tercentang" else "belum tercentang"
+            node.isCheckable -> if (node.isChecked) "dicentang" else "tidak dicentang"
             node.className?.toString()?.contains("Button", ignoreCase = true) == true -> "tombol"
             node.isEditable -> "kotak teks"
             else -> null
@@ -67,12 +68,12 @@ class DesReaderService : AccessibilityService(), TextToSpeech.OnInitListener {
 
     private fun speak(text: String, force: Boolean = false) {
         val now = System.currentTimeMillis()
-        if (!force && text == lastSpokenText && now - lastSpokenTime < 700L) {
+        if (!force && text == lastSpokenText && (now - lastSpokenTime) < 1500L) {
             return
         }
         lastSpokenText = text
         lastSpokenTime = now
-        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "desreader_${now}")
+        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "desreader_utterance")
     }
 
     override fun onInterrupt() {
